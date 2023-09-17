@@ -1,0 +1,10 @@
+name: react-app
+features:
+  dependency_auto: false
+  multiple: true
+  form: true
+dependencies:
+  - package: "@emotion/styled"
+    version: ^11
+  - package: "@emotion/react"
+    version: ^11
