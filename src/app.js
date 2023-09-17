@@ -1,5 +1,5 @@
 import React from 'react';
-import ReactDOM from "react-dom";
+import ReactDOMClient from "react-dom/client";
 import { Provider, Store, Action } from "@flownet/react-app-state";
 import Host from "./host";
 
@@ -55,7 +55,7 @@ export default class {
     }
 
     async renderApp() {
-        const root = ReactDOM.createRoot(this.#container);
+        const root = ReactDOMClient.createRoot(this.#container);
         root.render(
             <Provider>
                 <Host app={this} />

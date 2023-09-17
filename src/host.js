@@ -7,7 +7,7 @@ export default ({ app }) => {
   const backgroundImageVersion = useSelector(state => state.default.backgroundImageVersion);
   const backgroundColorVersion = useSelector(state => state.default.backgroundColorVersion);
 
-  const ActiveForm = formVersion ? app.activeForm : Box;
+  const ActiveForm = formVersion ? app.activeForm : React.Fragment;
 
   const backgroundImage = backgroundImageVersion ? app.getBackgroundImage() : undefined;
   const backgroundColor = backgroundColorVersion ? app.getBackgroundColor() : undefined;
