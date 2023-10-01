@@ -9,9 +9,9 @@ export default ({ app }) => {
   const backgroundImage = app.getBackgroundImage() || undefined;
   const backgroundColor = app.getBackgroundColor() || undefined;
 
-  React.useEffect(() => {
-    console.log(`Form version changed to ${formVersion}`);
-  }, [formVersion]);
+  // React.useEffect(() => {
+  //   console.log(`Form version changed to ${formVersion}`);
+  // }, [formVersion]);
 
   return (
     <Box sx={{ height: '100%', backgroundImage, backgroundColor }}>
