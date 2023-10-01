@@ -8,8 +8,8 @@ features:
     options:
       server: ../
       startPath: ../test/index.html  
-dependencies:
-  - package: "@emotion/styled"
-    version: ^11
-  - package: "@emotion/react"
-    version: ^11
+# dependencies:
+#   - package: "@emotion/styled"
+#     version: ^11
+#   - package: "@emotion/react"
+#     version: ^11

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { StrictMode } from 'react';
 import ReactDOMClient from "react-dom/client";
 import { Provider, Store, Action } from "@flownet/react-app-state";
 import Host from "./host";
@@ -10,10 +10,8 @@ export default class {
     #formProps;
 
     #backgroundImage;
-    #backgroundImageVersion;
 
     #backgroundColor;
-    #backgroundColorVersion;
 
     #headElements = [];
 
@@ -22,8 +20,6 @@ export default class {
 
         this.#container = options.container;
         this.#formVersion = 0;
-        this.#backgroundImageVersion = 0;
-        this.#backgroundColorVersion = 0;
 
         await this.initFont();
         await this.initFontIcons();
@@ -31,9 +27,9 @@ export default class {
     }
 
     async initFont() {
-        const id = 'flownet-form-node-core-font';
+        const id = 'flownet-react-app-font';
         if (document.getElementById(id)) return; // Already initialized
-        
+
         const font = document.createElement('link');
         font.href = 'https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap';
         font.rel = 'stylesheet';
@@ -43,7 +39,7 @@ export default class {
     }
 
     async initFontIcons() {
-        const id = 'flownet-form-node-core-font-icons'; // Changed the ID since it was a duplicate
+        const id = 'flownet-react-app-font'; // Changed the ID since it was a duplicate
         if (document.getElementById(id)) return; // Already initialized
 
         const font = document.createElement('link');
@@ -57,14 +53,15 @@ export default class {
     async renderApp() {
         const root = ReactDOMClient.createRoot(this.#container);
         root.render(
-            <Provider>
-                <Host app={this} />
-            </Provider>
+            <StrictMode>
+                <Provider>
+                    <Host app={this} />
+                </Provider>
+            </StrictMode>
         );
     }
 
     async setActiveForm(context) {
-        // const oldForm = this.#form;
         this.#form = context.form;
         this.#formProps = context.props;
         Store.dispatch(Action.update('formVersion', ++this.#formVersion));
@@ -80,7 +77,7 @@ export default class {
 
     async setBackgroundImage(context) {
         this.#backgroundImage = context.value;
-        Store.dispatch(Action.update('backgroundImageVersion', ++this.#backgroundImageVersion));
+        Store.dispatch(Action.update('formVersion', ++this.#formVersion));
     }
 
     getBackgroundImage() {
@@ -89,7 +86,7 @@ export default class {
 
     async setBackgroundColor(context) {
         this.#backgroundColor = context.value;
-        Store.dispatch(Action.update('backgroundColorVersion', ++this.#backgroundColorVersion));
+        Store.dispatch(Action.update('formVersion', ++this.#formVersion));
     }
 
     getBackgroundColor() {
