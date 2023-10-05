@@ -1,6 +1,7 @@
 import React, { StrictMode } from 'react';
 import ReactDOMClient from "react-dom/client";
 import { Provider, Store, Action } from "@flownet/react-app-state";
+
 import Host from "./host";
 
 export default class {

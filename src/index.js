@@ -1,5 +1,3 @@
-'use strict';
-
 import React from "react";
 import App from './app';
 import Host from "./host";
@@ -8,3 +6,5 @@ export {
     App,
     Host
 };
+
+export default null;
