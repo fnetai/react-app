@@ -1,10 +1,6 @@
 targets:
   - name: npm
     enabled: true
-    deploy:
-      params:
-        name: "@flownet/react-app"
-        version: 0.1.15
-    build:
-      id: Ob2CN0cunLR6DFLpLO0lSAnJ
-      ts: 1696559026149
+    params:
+      name: "@flownet/react-app"
+      version: 0.1.15

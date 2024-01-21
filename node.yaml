@@ -1,5 +1,6 @@
 name: react-app
+npm::name: "@flownet/react-app"
+s::repo.url: https://gitlab.com/fnetai/react-app.git
+
 features:
-  dependency_auto: false
   multiple: true
-  form: true
