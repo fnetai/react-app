@@ -1,0 +1,9 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+$title: "App Initialization Options Schema"
+type: object
+properties:
+  container:
+    type: object
+    description: "The DOM element to render the application into."
+required:
+  - container

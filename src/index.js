@@ -7,4 +7,4 @@ export {
     Host
 };
 
-export default null;
+export default App;

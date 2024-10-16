@@ -1,6 +1,9 @@
 name: react-app
-npm::name: "@flownet/react-app"
+
+ai::name: "@flownet/react-app"
 s::repo.url: https://gitlab.com/fnetai/react-app.git
 
 features:
-  multiple: true
+  app: false
+  cli: false
+  iife: false
