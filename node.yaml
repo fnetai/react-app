@@ -4,6 +4,6 @@ ai::name: "@flownet/react-app"
 s::repo.url: https://gitlab.com/fnetai/react-app.git
 
 features:
-  app: false
+  form: true
   cli: false
-  iife: false
+  app: false

@@ -1,5 +1,4 @@
 import React from 'react';
-import Box from '@mui/material/Box';
 import { useSelector } from "@flownet/react-app-state";
 
 export default ({ app }) => {
@@ -10,8 +9,8 @@ export default ({ app }) => {
   const backgroundColor = app.getBackgroundColor() || undefined;
   
   return (
-    <Box sx={{ height: '100%', backgroundImage, backgroundColor }}>
+    <div style={{ height: '100%', backgroundImage: `url(${backgroundImage})`, backgroundColor }}>
       <ActiveForm />
-    </Box>
+    </div>
   );
 }
