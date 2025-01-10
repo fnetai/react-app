@@ -1,6 +1,6 @@
 npm-publish:
   type: npm
   enabled: true
-  version: 0.1.19
+  version: 0.1.21
   params:
-    name: "@flownet/react-app"
+    name: "@fnet/react-app"

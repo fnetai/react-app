@@ -1,5 +1,5 @@
 import React from 'react';
-import { useSelector } from "@flownet/react-app-state";
+import { useSelector } from "@fnet/react-app-state";
 
 export default ({ app }) => {
   const formVersion = useSelector(state => state.default.formVersion);
