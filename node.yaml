@@ -7,3 +7,5 @@ features:
   form: true
   cli: false
   app: false
+
+  t::dev::app: true
