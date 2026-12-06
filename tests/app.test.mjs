@@ -203,3 +203,101 @@ test('the way a flow uses it: one form after another, each given with its props 
 
   await act(async () => { await app.destroy(); });
 });
+
+// ── Mount: a piece of flow shown inside a form ─────────────────────────────────────────────
+
+const { Mount } = lib;
+const tick = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 5)); });
+
+// A piece of flow as the build makes it: a function that, given a screen as `this`, shows
+// its forms there one after another and returns at the end.
+const pieceOf = (titles, calls = []) => async function (...args) {
+  calls.push(args);
+  const answers = [];
+  for (const title of titles) {
+    answers.push(await new Promise(resolve => {
+      this.setActiveForm({ form: () => h('button', { 'data-inner': '', onClick: () => resolve(title) }, title) });
+    }));
+  }
+  return answers;
+};
+
+test('Mount shows a piece of flow inside the form, which keeps its place', async () => {
+  const app = new App();
+  const element = container();
+  const done = [];
+  const calls = [];
+  const piece = pieceOf(['one', 'two'], calls);
+
+  const Shell = () => h('section', null, h('h1', null, 'Shell'), h(Mount, { flow: piece, args: ['a', 1], onDone: (value) => done.push(value) }));
+  await act(async () => { await app.init({ container: element }); });
+  await act(async () => { await app.setActiveForm({ form: Shell }); });
+  await tick();
+
+  assert.equal(element.querySelector('h1').textContent, 'Shell');
+  assert.equal(element.querySelector('[data-mount] [data-inner]').textContent, 'one', 'the first form of the piece is inside the mount');
+  assert.deepEqual(calls, [['a', 1]], 'the piece was started once, with its arguments');
+
+  await act(async () => { element.querySelector('[data-inner]').dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });
+  assert.equal(element.querySelector('[data-mount] [data-inner]').textContent, 'two');
+  assert.equal(element.querySelector('h1').textContent, 'Shell', 'the form around it stays');
+
+  await act(async () => { element.querySelector('[data-inner]').dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });
+  await tick();
+  assert.deepEqual(done, [['one', 'two']], 'onDone gets what the piece returned');
+
+  await act(async () => { await app.destroy(); });
+});
+
+test('two Mounts in one form have a screen each', async () => {
+  const app = new App();
+  const element = container();
+  const Shell = () => h('div', null,
+    h(Mount, { flow: pieceOf(['left']) }),
+    h(Mount, { flow: pieceOf(['right']) }));
+
+  await act(async () => { await app.init({ container: element }); });
+  await act(async () => { await app.setActiveForm({ form: Shell }); });
+  await tick();
+
+  assert.deepEqual([...element.querySelectorAll('[data-mount]')].map(mount => mount.textContent), ['left', 'right']);
+  await act(async () => { await app.destroy(); });
+});
+
+test('a Mount that is taken away takes its screen with it, and does not report afterwards', async () => {
+  const app = new App();
+  const element = container();
+  const done = [];
+  let release;
+  const piece = async function () {
+    await new Promise(resolve => { release = resolve; this.setActiveForm({ form: () => h('p', { 'data-inner': '' }, 'inside') }); });
+    return 'late';
+  };
+
+  await act(async () => { await app.init({ container: element }); });
+  await act(async () => { await app.setActiveForm({ form: () => h(Mount, { flow: piece, onDone: (value) => done.push(value) }) }); });
+  await tick();
+  assert.equal(element.querySelector('[data-inner]').textContent, 'inside');
+
+  await act(async () => { await app.setActiveForm({ form: () => h('p', null, 'next form') }); });
+  assert.equal(text(element), 'next form');
+  assert.equal(element.querySelector('[data-inner]'), null);
+
+  await act(async () => { release(); });
+  await tick();
+  assert.deepEqual(done, []);
+  await act(async () => { await app.destroy(); });
+});
+
+test('a piece of flow that fails tells onError', async () => {
+  const app = new App();
+  const element = container();
+  const errors = [];
+  const piece = async function () { throw new Error('no such step'); };
+
+  await act(async () => { await app.init({ container: element }); });
+  await act(async () => { await app.setActiveForm({ form: () => h(Mount, { flow: piece, onError: (error) => errors.push(error.message) }) }); });
+  await tick();
+  assert.deepEqual(errors, ['no such step']);
+  await act(async () => { await app.destroy(); });
+});
