@@ -29,6 +29,10 @@ queries:
   - "What happens when a form throws an error?"
   - "How do I use @fnet/react-app without a flow?"
   - "How do I remove a Flownet app from a page?"
+  - "How do I show a flow inside a form?"
+  - "How do I mount a flow in a part of the screen?"
+  - "How do I keep a header on the screen while the questions change?"
+  - "Can two flows run side by side on one screen?"
 
   # Noun/keyword phrases
   - "@fnet/react-app"
@@ -40,6 +44,9 @@ queries:
   - "stylesheets option"
   - "error boundary of a form"
   - "createApp container"
+  - "Mount flow onDone"
+  - "mount a sub flow"
+  - "m:: function with a screen of its own"
 
   # Imperative/task forms
   - "Show a form in an element of a page"
@@ -59,7 +66,7 @@ queries:
 
 # `@fnet/react-app`
 
-The reference for `@fnet/react-app` 0.1.22, built with the Flownet CLI after 1.28.0 and run
+The reference for `@fnet/react-app` 0.1.23, built with the Flownet CLI after 1.28.0 and run
 with React 18.3. Each statement is a test in `tests/app.test.mjs`, which mounts Apps in a DOM.
 
 ## What it is for
@@ -112,8 +119,8 @@ with none.
 | `subscribe(listener)`, `getScreen()` | for the host: hear when the screen changes, and an object that is new whenever it does |
 | `destroy()` | unmounts the forms, removes the style sheets it added, forgets the element. The App can `init` again |
 
-The package also exports `Host` (the component the App draws) and `React`, and `App` is the
-default export.
+The package also exports `Mount` (see below), `Host` (the component the App draws) and
+`React`, and `App` is the default export.
 
 ## One form at a time
 
@@ -152,6 +159,64 @@ do not draw each other again: a new form in one draws nothing in the other.
 The state of the application (`@fnet/react-app-state`) is a different thing and is shared:
 the App wraps its forms in the `Provider` of that package, so a form can read and write it
 with the hooks, as before.
+
+## Mount: a piece of flow inside a form
+
+A form step shows one form in place of the one before it. A form can also keep its place
+and let a piece of the flow run inside itself. That is mounting.
+
+The form gets the piece as a function, and gives it to `Mount`:
+
+```jsx
+import Layout from '@fnet/react-layout-asya';
+import { Mount } from '@fnet/react-app';
+
+export default function Shell({ title, questions, actionAnswer }) {
+  return (
+    <Layout title={title}>
+      <Mount flow={questions} onDone={actionAnswer} />
+    </Layout>
+  );
+}
+```
+
+In the flow the function is a prop written as `m::<name>`, a piece of flow:
+
+```yaml
+- survey:
+    form: shell
+    props:
+      title: Your visit
+      m::questions:
+        call: questions          # a flow of the same file, with form steps of its own
+    result: answers
+```
+
+`Mount` opens a screen of its own in the form (an App, like the one the flow has for the
+whole page) and runs the function with that screen. The form steps of the piece are shown
+there, one after another, while the form around them stays. When the piece returns,
+`onDone` gets what it returned.
+
+| Prop of `Mount` | Is |
+| --- | --- |
+| `flow` | the function to run: a prop of the form written as `m::<name>` in the flow |
+| `args` | a list: what to call it with |
+| `onDone` | called with what the piece of flow returned |
+| `onError` | called with what it failed with; without it the error goes to the console |
+| `style` | for the element the piece is shown in |
+
+- **Several Mounts** in one form have a screen each: two pieces of flow run side by side.
+- **A Mount that is taken away** (the form is replaced) takes its screen with it, and
+  `onDone` is not called afterwards. The piece of flow itself is not stopped: steps that are
+  already running finish.
+- The piece is started once, also where React draws a component twice while developing.
+- The screens of the piece are frames inside the frame of the form; `@fnet/react-layout-asya`
+  0.2.4 draws such a frame as content, without a background, padding or height of its own.
+
+How the function knows its screen: `Mount` calls it with the App as `this`
+(`flow.apply(app, args)`). A function of a flow built with the Flownet CLI after 1.28.0 shows
+the forms of its steps in the App it was called with; one built before shows them in place
+of the form that is on the screen.
 
 ## A form that cannot be drawn
 
@@ -201,8 +266,9 @@ For a caller, the methods and what they take are the same. What a person may not
 
 ## Limits
 
-- **One form at a time.** There is no stack of screens and no going back; the flow decides
-  what comes next, also when that is the screen before.
+- **One form at a time in a screen.** There is no stack of screens and no going back; the
+  flow decides what comes next, also when that is the screen before. A form that needs more
+  at once mounts pieces of flow in itself.
 - **The App does not pass props.** A form is given as a component that holds them.
 - **React 18 or later.**
 - Not measured: a real browser for this release (the tests run in jsdom), and a flow shown

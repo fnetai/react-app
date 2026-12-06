@@ -23,6 +23,8 @@ and shows the form of each step as the flow reaches it.
 - Nothing is fetched unless it is named (`init({ container, stylesheets: [...] })`).
 - A form that cannot be drawn shows a message, not an empty page.
 - `destroy()` unmounts and gives the element back.
+- `Mount` shows a piece of flow inside a form, which keeps its place: a header that stays
+  while the questions change, two flows side by side.
 
 The reference:
 [.justai/expert/reference/react-app.md](https://github.com/fnetai/react-app/blob/main/.justai/expert/reference/react-app.md).
