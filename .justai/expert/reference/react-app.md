@@ -205,7 +205,10 @@ there, one after another, while the form around them stays. When the piece retur
 | `onError` | called with what it failed with; without it the error goes to the console |
 | `style` | for the element the piece is shown in |
 
-- **Several Mounts** in one form have a screen each: two pieces of flow run side by side.
+- **Several Mounts** in one form have a screen each: two pieces of flow run side by side,
+  and the person answers them in any order. The form decides when it is done, for example
+  when each piece has returned (`fnet-reference` `form/15.yml` and `src/panes.js` in
+  `fnetai/cli`).
 - **A Mount that is taken away** (the form is replaced) takes its screen with it, and
   `onDone` is not called afterwards. The screen is taken away a moment after the mount left,
   not while React is still drawing the form that replaces it (until 0.1.23 it was taken
@@ -281,9 +284,10 @@ For a caller, the methods and what they take are the same. What a person may not
 - **React 18 or later.**
 - **A mounted piece of flow cannot be stopped.** A Mount that leaves while its piece waits
   leaves that piece waiting (see "Mount").
-- Not measured: a real browser for this release (the tests run in jsdom). A flow mounted in
-  the form of another flow was played in jsdom (`fnet-reference` `form/13.yml`,
-  `form/14.yml` in `fnetai/cli`), not in a browser.
+- The tests of this package run in jsdom, not in a browser. Flows mounted in the form of
+  another flow were played in jsdom (`fnet-reference` `form/13.yml` to `form/16.yml` in
+  `fnetai/cli`); one of them, two flows side by side (`form/15.yml`), was also gone through
+  by hand in Chrome with 0.1.24, with nothing on the console.
 
 ## Symptoms
 
