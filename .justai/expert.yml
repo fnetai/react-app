@@ -1,0 +1,18 @@
+# What this repo tells the Flownet expert about itself.
+#
+# Everything under .justai/ is synced by fnetai/expert-sync into the `flownet` dataset (the
+# action's default, so no `dataset:` line). .justai/expert/reference/react-app.md is the
+# reference for the node: written for someone, a developer or an agent, who wants to know how
+# the forms of a flow get on a page.
+#
+# Two sources are synced with it:
+#
+#   src/     the App and the host it draws
+#   tests/   Apps mounted in a DOM, one test for each statement of the reference
+#
+# Patterns match the file name and folders are searched already.
+sources:
+  - dir: src
+    patterns: ["*"]
+  - dir: tests
+    patterns: ["*.mjs"]

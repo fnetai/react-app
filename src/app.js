@@ -1,59 +1,67 @@
 import React, { StrictMode } from 'react';
 import ReactDOMClient from "react-dom/client";
-import { Provider, Store, Action } from "@fnet/react-app-state";
+import { Provider } from "@fnet/react-app-state";
 
 import Host from "./host";
 
-export default class {
+/**
+ * The application a flow shows its forms in.
+ *
+ * A flow with form steps makes one App, gives it the element of the page to draw in
+ * (`init`), and then says, step by step, which form is on the screen (`setActiveForm`).
+ * The App owns that element: one form at a time, a background if one is asked for, and
+ * nothing else.
+ *
+ * What is on the screen is kept by the App itself, not in a store that is shared. Two
+ * Apps on one page, a flow shown inside another, do not draw each other again.
+ */
+export default class App {
     #container;
-    #formVersion;
+    #root;
+
     #form;
     #formProps;
-
     #backgroundImage;
-
     #backgroundColor;
+
+    // What the host draws from: a new object whenever something on the screen changes.
+    #screen = { version: 0, form: 0 };
+    #listeners = new Set();
 
     #headElements = [];
 
-    async init(options) {
+    /**
+     * Take the element to draw in.
+     *
+     * @param {Object} options
+     * @param {Element} options.container - The element of the page the forms are drawn in.
+     * @param {string[]} [options.stylesheets] - Addresses of style sheets to add to the page
+     *   (a typeface, for instance). Nothing is fetched unless it is named here.
+     */
+    async init(options = {}) {
         if (this.#container) return; // Already initialized
 
         this.#container = options.container;
-        this.#formVersion = 0;
 
-        await this.initFont();
-        await this.initFontIcons();
+        for (const href of options.stylesheets || []) this.#addStylesheet(href);
+
         await this.renderApp();
     }
 
-    async initFont() {
-        const id = 'flownet-react-app-font';
-        if (document.getElementById(id)) return; // Already initialized
+    #addStylesheet(href) {
+        const known = [...document.head.querySelectorAll('link[rel="stylesheet"]')].some(link => link.getAttribute('href') === href);
+        if (known) return;
 
-        const font = document.createElement('link');
-        font.href = 'https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap';
-        font.rel = 'stylesheet';
-        font.id = id;
-        document.head.appendChild(font);
-        this.#headElements.push(font);
-    }
-
-    async initFontIcons() {
-        const id = 'flownet-react-app-font'; // Changed the ID since it was a duplicate
-        if (document.getElementById(id)) return; // Already initialized
-
-        const font = document.createElement('link');
-        font.href = 'https://fonts.googleapis.com/icon?family=Material+Icons';
-        font.rel = 'stylesheet';
-        font.id = id;
-        document.head.appendChild(font);
-        this.#headElements.push(font);
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        document.head.appendChild(link);
+        this.#headElements.push(link);
     }
 
     async renderApp() {
-        const root = ReactDOMClient.createRoot(this.#container);
-        root.render(
+        this.#root = ReactDOMClient.createRoot(this.#container);
+        this.#root.render(
             <StrictMode>
                 <Provider>
                     <Host app={this} />
@@ -62,10 +70,31 @@ export default class {
         );
     }
 
+    #changed({ form = false } = {}) {
+        this.#screen = { version: this.#screen.version + 1, form: this.#screen.form + (form ? 1 : 0) };
+        for (const listener of [...this.#listeners]) listener();
+    }
+
+    /** Hear when what is on the screen changes. Returns the function that stops it. */
+    subscribe = (listener) => {
+        this.#listeners.add(listener);
+        return () => this.#listeners.delete(listener);
+    }
+
+    /** What the host draws from. The same object until something on the screen changes. */
+    getScreen = () => this.#screen;
+
+    /**
+     * Show a form. It takes the place of the one that was on the screen.
+     *
+     * @param {Object} context
+     * @param {Function} context.form - The component to show.
+     * @param {Object} [context.props] - Its props, kept for whoever asks (`activeFormProps`).
+     */
     async setActiveForm(context) {
         this.#form = context.form;
         this.#formProps = context.props;
-        Store.dispatch(Action.update('formVersion', ++this.#formVersion));
+        this.#changed({ form: true });
     }
 
     get activeForm() {
@@ -78,7 +107,7 @@ export default class {
 
     async setBackgroundImage(context) {
         this.#backgroundImage = context.value;
-        Store.dispatch(Action.update('formVersion', ++this.#formVersion));
+        this.#changed();
     }
 
     getBackgroundImage() {
@@ -87,22 +116,27 @@ export default class {
 
     async setBackgroundColor(context) {
         this.#backgroundColor = context.value;
-        Store.dispatch(Action.update('formVersion', ++this.#formVersion));
+        this.#changed();
     }
 
     getBackgroundColor() {
         return this.#backgroundColor;
     }
 
+    /** Take the forms off the page and give the element back as it was found. */
     async destroy() {
-        this.#headElements.forEach(element => {
-            document.head.removeChild(element);
-        });
+        this.#root?.unmount();
+        this.#root = null;
+
+        this.#headElements.forEach(element => element.remove());
         this.#headElements = [];
+
+        this.#listeners.clear();
         this.#container = null;
         this.#form = null;
         this.#formProps = null;
         this.#backgroundImage = null;
         this.#backgroundColor = null;
+        this.#screen = { version: 0, form: 0 };
     }
 }

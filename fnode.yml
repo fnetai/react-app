@@ -9,3 +9,22 @@ features:
   app: false
 
   t::dev::app: true
+
+dependencies:
+  # For the tests only: a DOM to draw into.
+  - package: jsdom
+    version: "^26"
+    dev: true
+
+commands:
+  test:
+    description: Run the tests on the built package, in a DOM (build first)
+    usage: frun test
+    steps:
+      - node --test tests/*.test.mjs
+
+  deploy:
+    description: Publish the package to the registry
+    usage: frun deploy
+    steps:
+      - fnode deploy
