@@ -208,6 +208,8 @@ test('the way a flow uses it: one form after another, each given with its props 
 
 const { Mount } = lib;
 const tick = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 5)); });
+// A mount takes its screen away a moment after it left; the test waits for that.
+const leave = async (app) => { await act(async () => { await app.destroy(); }); await tick(); };
 
 // A piece of flow as the build makes it: a function that, given a screen as `this`, shows
 // its forms there one after another and returns at the end.
@@ -246,7 +248,7 @@ test('Mount shows a piece of flow inside the form, which keeps its place', async
   await tick();
   assert.deepEqual(done, [['one', 'two']], 'onDone gets what the piece returned');
 
-  await act(async () => { await app.destroy(); });
+  await leave(app);
 });
 
 test('two Mounts in one form have a screen each', async () => {
@@ -261,7 +263,7 @@ test('two Mounts in one form have a screen each', async () => {
   await tick();
 
   assert.deepEqual([...element.querySelectorAll('[data-mount]')].map(mount => mount.textContent), ['left', 'right']);
-  await act(async () => { await app.destroy(); });
+  await leave(app);
 });
 
 test('a Mount that is taken away takes its screen with it, and does not report afterwards', async () => {
@@ -286,7 +288,35 @@ test('a Mount that is taken away takes its screen with it, and does not report a
   await act(async () => { release(); });
   await tick();
   assert.deepEqual(done, []);
-  await act(async () => { await app.destroy(); });
+  await leave(app);
+});
+
+test('a Mount that is taken away while its form is replaced leaves without a warning of React', async () => {
+  const app = new App();
+  const element = container();
+  const piece = async function () {
+    await new Promise(() => { this.setActiveForm({ form: () => h('p', { 'data-inner': '' }, 'inside') }); });
+  };
+
+  await act(async () => { await app.init({ container: element }); });
+  await act(async () => { await app.setActiveForm({ form: () => h(Mount, { flow: piece }) }); });
+  await tick();
+
+  const said = [];
+  const error = console.error;
+  console.error = (...parts) => said.push(parts.map(String).join(' '));
+  try {
+    // The form around the mount is replaced: React takes the mount away while it draws.
+    await act(async () => { await app.setActiveForm({ form: () => h('p', null, 'next form') }); });
+    await tick();
+  } finally {
+    console.error = error;
+  }
+
+  assert.deepEqual(said, [], 'nothing is said on the console');
+  assert.equal(text(element), 'next form');
+  assert.equal(element.querySelector('[data-mount]'), null);
+  await leave(app);
 });
 
 test('a piece of flow that fails tells onError', async () => {
@@ -299,5 +329,5 @@ test('a piece of flow that fails tells onError', async () => {
   await act(async () => { await app.setActiveForm({ form: () => h(Mount, { flow: piece, onError: (error) => errors.push(error.message) }) }); });
   await tick();
   assert.deepEqual(errors, ['no such step']);
-  await act(async () => { await app.destroy(); });
+  await leave(app);
 });

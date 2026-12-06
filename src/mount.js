@@ -50,7 +50,10 @@ export default function Mount({ flow, args, onDone, onError, style }) {
     return () => {
       gone = true;
       clearTimeout(timer);
-      app.destroy();
+      // The screen is taken away a moment later. The mount leaves while React is drawing
+      // (the form around it is being replaced), and React cannot take a root away in the
+      // middle of that. The element of the mount is off the page by then already.
+      setTimeout(() => app.destroy(), 0);
     };
   }, [flow]);
 
