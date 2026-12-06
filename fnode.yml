@@ -1,7 +1,7 @@
 name: react-app
 
 ai::name: "@fnet/react-app"
-s::repo.url: https://gitlab.com/fnetai/react-app.git
+s::repo.url: https://github.com/fnetai/react-app.git
 
 features:
   form: true
