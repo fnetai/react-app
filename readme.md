@@ -1,21 +1,28 @@
 # @fnet/react-app
 
-The `@fnet/react-app` project is a simple and straightforward React component designed to help you manage and display dynamic forms within a web application. By facilitating easy integration of visual elements like forms and backgrounds, this tool streamlines the process of building interactive user interfaces.
+The application a Flownet flow shows its forms in: one element of the page, one form at a
+time.
 
-## How It Works
+```js
+import App from '@fnet/react-app';
 
-At its core, the project provides a mechanism to render and manage a form-based interface dynamically. When initialized, it sets up essential styles and resources, such as fonts and icons, needed for a consistent and polished user experience. The dynamically changing forms are supported by React's state management to ensure any update to the forms is efficiently reflected in the UI.
+const app = new App();
+await app.init({ container: document.getElementById('app') });
 
-## Key Features
+await app.setActiveForm({ form: () => <Welcome onStart={next} /> });   // shown
+await app.setActiveForm({ form: () => <Question onAnswer={done} /> }); // takes its place
 
-- **Dynamic Form Management**: Easily switch between different active forms, which will dynamically render based on the application's requirements.
-  
-- **Styling Support**: Automatically integrates popular fonts and icon sets to provide a visually appealing interface.
+await app.setBackgroundImage({ value: 'https://example.com/hall.jpg' });
+await app.destroy();
+```
 
-- **Customizable Appearance**: Allows setting background images and colors to align with your application's design needs.
+A flow with form steps does this by itself: the build writes an engine that makes the App
+and shows the form of each step as the flow reaches it.
 
-- **Resource Cleanup**: Provides methods to clean up allocated resources and various UI elements when they are no longer needed.
+- Each App keeps what is on its screen: two Apps on one page do not draw each other.
+- Nothing is fetched unless it is named (`init({ container, stylesheets: [...] })`).
+- A form that cannot be drawn shows a message, not an empty page.
+- `destroy()` unmounts and gives the element back.
 
-## Conclusion
-
-`@fnet/react-app` is a practical utility for developers looking to manage dynamic forms within their React apps. By handling forms and visual elements effectively, it allows for a streamlined, organized approach to user interface development.
+The reference:
+[.justai/expert/reference/react-app.md](https://github.com/fnetai/react-app/blob/main/.justai/expert/reference/react-app.md).
