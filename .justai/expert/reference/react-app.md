@@ -192,6 +192,10 @@ In the flow the function is a prop written as `m::<name>`, a piece of flow:
     result: answers
 ```
 
+A flow does not need a form of its own for this: `@fnet/form-group` is such a form,
+published (a title that stays over a flow, or several flows side by side; `fnetai/form-group`).
+The form above shows what it is made of.
+
 `Mount` opens a screen of its own in the form (an App, like the one the flow has for the
 whole page) and runs the function with that screen. The form steps of the piece are shown
 there, one after another, while the form around them stays. When the piece returns,
