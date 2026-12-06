@@ -31,7 +31,7 @@ The application a flow shows its forms in. A flow with form steps makes one App,
 element of the page to draw in, and says step by step which form is on the screen. The App
 owns that element: one form at a time, a background if one is asked for, and nothing else.
 
-The documents describe `@fnet/react-app` 0.1.23, built with the Flownet CLI after 1.28.0 and
+The documents describe `@fnet/react-app` 0.1.24, built with the Flownet CLI after 1.28.0 and
 run with React 18.3.
 
 ## Documents

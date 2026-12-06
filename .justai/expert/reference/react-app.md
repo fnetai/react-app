@@ -66,7 +66,7 @@ queries:
 
 # `@fnet/react-app`
 
-The reference for `@fnet/react-app` 0.1.23, built with the Flownet CLI after 1.28.0 and run
+The reference for `@fnet/react-app` 0.1.24, built with the Flownet CLI after 1.28.0 and run
 with React 18.3. Each statement is a test in `tests/app.test.mjs`, which mounts Apps in a DOM.
 
 ## What it is for
@@ -207,8 +207,16 @@ there, one after another, while the form around them stays. When the piece retur
 
 - **Several Mounts** in one form have a screen each: two pieces of flow run side by side.
 - **A Mount that is taken away** (the form is replaced) takes its screen with it, and
-  `onDone` is not called afterwards. The piece of flow itself is not stopped: steps that are
-  already running finish.
+  `onDone` is not called afterwards. The screen is taken away a moment after the mount left,
+  not while React is still drawing the form that replaces it (until 0.1.23 it was taken
+  away at once, and React warned `Attempted to synchronously unmount a root while React was
+  already rendering`).
+- **The piece of flow itself is not stopped.** Steps that are already running finish. A form
+  step of the piece that was waiting for its answer keeps waiting, and nobody can answer it
+  any more: the piece never returns. A page does not notice. A program that runs the flow
+  in a DOM under Node or Bun (a test) is kept running by that wait and has to end itself.
+  (Read from the code a build writes for a waiting step, not run.) So a form that mounts a
+  piece lets it end before it leaves: `onDone` is the place to call `actionAnswer`.
 - The piece is started once, also where React draws a component twice while developing.
 - The screens of the piece are frames inside the frame of the form; `@fnet/react-layout-asya`
   0.2.4 draws such a frame as content, without a background, padding or height of its own.
@@ -271,8 +279,11 @@ For a caller, the methods and what they take are the same. What a person may not
   at once mounts pieces of flow in itself.
 - **The App does not pass props.** A form is given as a component that holds them.
 - **React 18 or later.**
-- Not measured: a real browser for this release (the tests run in jsdom), and a flow shown
-  inside the form of another flow.
+- **A mounted piece of flow cannot be stopped.** A Mount that leaves while its piece waits
+  leaves that piece waiting (see "Mount").
+- Not measured: a real browser for this release (the tests run in jsdom). A flow mounted in
+  the form of another flow was played in jsdom (`fnet-reference` `form/13.yml`,
+  `form/14.yml` in `fnetai/cli`), not in a browser.
 
 ## Symptoms
 
