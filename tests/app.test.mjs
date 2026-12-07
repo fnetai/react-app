@@ -331,3 +331,65 @@ test('a piece of flow that fails tells onError', async () => {
   assert.deepEqual(errors, ['no such step']);
   await leave(app);
 });
+
+test('a screen leaves: where the browser can, the form that goes fades while the new one arrives', async () => {
+  // A browser that has view transitions: the callback changes the page, and the transition ends.
+  const seen = [];
+  let end;
+  document.startViewTransition = (update) => {
+    const done = Promise.resolve().then(update);
+    const finished = new Promise((resolve) => { end = resolve; });
+    return { ready: done, updateCallbackDone: done, finished };
+  };
+
+  const element = container();
+  const app = new App();
+  await act(async () => { await app.init({ container: element }); });
+
+  // The first form has nothing that leaves.
+  await act(async () => { await app.setActiveForm({ form: () => h('p', null, 'one') }); });
+  assert.equal(document.documentElement.hasAttribute('data-fnet-way'), false);
+  assert.equal(text(element), 'one');
+
+  await act(async () => {
+    const shown = app.setActiveForm({ form: () => h('p', null, 'two'), props: {} });
+    seen.push(document.documentElement.getAttribute('data-fnet-way'), element.style.viewTransitionName);
+    await shown;
+  });
+  assert.deepEqual(seen, ['on', 'fnet-screen'], 'only the element of the app takes part, and it goes on');
+  assert.equal(text(element), 'two', 'the form is on the screen when setActiveForm is done');
+  assert.ok(document.head.querySelector('style[data-fnet-screen]'));
+
+  await act(async () => { end(); await Promise.resolve(); });
+  assert.equal(document.documentElement.hasAttribute('data-fnet-way'), false, 'tidied when the transition is over');
+  assert.equal(element.style.viewTransitionName, '');
+
+  // A form the person came back to: the one that goes leaves the other way.
+  await act(async () => {
+    const shown = app.setActiveForm({ form: () => h('p', null, 'one again'), props: { arrived: 'back' } });
+    seen.push(document.documentElement.getAttribute('data-fnet-way'));
+    await shown;
+    end();
+  });
+  assert.equal(seen.at(-1), 'back');
+  assert.equal(text(element), 'one again');
+
+  // Asked not to move: the new form simply takes the place.
+  element.setAttribute('data-fnet-motion', 'none');
+  let asked = 0;
+  const transitions = document.startViewTransition;
+  document.startViewTransition = (update) => { asked += 1; return transitions(update); };
+  await act(async () => { await app.setActiveForm({ form: () => h('p', null, 'three') }); });
+  assert.equal(asked, 0);
+  assert.equal(text(element), 'three');
+
+  // A browser that fails to start one still shows the form.
+  element.removeAttribute('data-fnet-motion');
+  document.startViewTransition = () => { throw new Error('no'); };
+  await act(async () => { await app.setActiveForm({ form: () => h('p', null, 'four') }); });
+  assert.equal(text(element), 'four');
+  assert.equal(document.documentElement.hasAttribute('data-fnet-way'), false);
+
+  delete document.startViewTransition;
+  await act(async () => { await app.destroy(); });
+});

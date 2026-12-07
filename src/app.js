@@ -1,8 +1,52 @@
 import React, { StrictMode } from 'react';
 import ReactDOMClient from "react-dom/client";
+import { flushSync } from "react-dom";
 import { Provider } from "@fnet/react-app-state";
 
 import Host from "./host";
+
+/*
+ * A SCREEN LEAVES. When a form takes the place of another, the one that goes fades out, a
+ * little in the direction the person is going, while the new one arrives. The browser does
+ * it (a view transition): it keeps a picture of the element of the app as it was, and
+ * shows it over the new screen for a moment. Only that element takes part; the rest of the
+ * page is not touched and can be clicked.
+ *
+ * Where the browser cannot do it, for a person who asked for less motion, and inside an
+ * element that says data-fnet-motion="none", the new form simply takes the place.
+ */
+const SCREEN = 'fnet-screen';
+const WAY = 'data-fnet-way';
+
+const STYLE = `
+html[${WAY}] { view-transition-name: none; }
+html[${WAY}]::view-transition { pointer-events: none; }
+html[${WAY}]::view-transition-group(${SCREEN}) { animation: none; }
+html[${WAY}]::view-transition-old(${SCREEN}) { animation: 180ms ease-in both fnet-screen-leaves; }
+html[${WAY}]::view-transition-new(${SCREEN}) { animation: 180ms ease-out both fnet-screen-comes; }
+html[${WAY}="back"]::view-transition-old(${SCREEN}) { animation-name: fnet-screen-leaves-back; }
+@keyframes fnet-screen-leaves { to { opacity: 0; transform: translateY(-0.5rem); } }
+@keyframes fnet-screen-leaves-back { to { opacity: 0; transform: translateY(0.5rem); } }
+@keyframes fnet-screen-comes { from { opacity: 0; } }
+`;
+
+// The transition that runs now, of whichever app on the page: one at a time.
+let running = null;
+
+const canLeave = (container) => {
+    if (typeof document === 'undefined' || typeof document.startViewTransition !== 'function') return false;
+    if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    if (!container?.isConnected || container.closest?.('[data-fnet-motion="none"]')) return false;
+    return true;
+};
+
+const addStyle = () => {
+    if (document.head.querySelector('style[data-fnet-screen]')) return;
+    const style = document.createElement('style');
+    style.setAttribute('data-fnet-screen', '');
+    style.textContent = STYLE;
+    document.head.appendChild(style);
+};
 
 /**
  * The application a flow shows its forms in.
@@ -90,11 +134,59 @@ export default class App {
      * @param {Object} context
      * @param {Function} context.form - The component to show.
      * @param {Object} [context.props] - Its props, kept for whoever asks (`activeFormProps`).
+     *   `arrived: 'back'` in them says that the person came back to this form: the one that
+     *   goes then leaves the other way.
      */
     async setActiveForm(context) {
-        this.#form = context.form;
-        this.#formProps = context.props;
-        this.#changed({ form: true });
+        const change = () => {
+            this.#form = context.form;
+            this.#formProps = context.props;
+            this.#changed({ form: true });
+        };
+
+        // The first form has nothing that leaves.
+        if (!this.#form || !canLeave(this.#container)) return change();
+
+        const container = this.#container;
+        const root = document.documentElement;
+        let transition;
+
+        // Whatever happens to the transition, the form is shown, once.
+        let shown = false;
+        const show = () => {
+            if (shown) return;
+            shown = true;
+            flushSync(change);
+        };
+
+        const tidy = () => {
+            container.style.viewTransitionName = '';
+            // A newer transition has taken the page over: the way it goes is its to say.
+            if (running !== null && running !== transition) return;
+            running = null;
+            root.removeAttribute(WAY);
+        };
+
+        try {
+            addStyle();
+            root.setAttribute(WAY, context.props?.arrived === 'back' ? 'back' : 'on');
+            container.style.viewTransitionName = SCREEN;
+            transition = document.startViewTransition(show);
+            running = transition;
+        }
+        catch {
+            tidy();
+            return show();
+        }
+
+        // A transition that the browser skips (another one started, the page is hidden) is
+        // not an error: the form is on the screen either way.
+        transition.ready?.catch?.(() => {});
+        transition.finished?.then?.(tidy, tidy);
+
+        try { await transition.updateCallbackDone; }
+        catch { /* the form could not be drawn: the host says so on the screen */ }
+        show();
     }
 
     get activeForm() {

@@ -13,8 +13,9 @@ summary: |
   The reference for `@fnet/react-app`: the application a Flownet flow shows its forms in. A
   flow with form steps makes one App, gives it the element of the page to draw in, and says
   step by step which form is on the screen. The document covers what the App is for, how a
-  flow uses it, every method, backgrounds, style sheets, two Apps on one page, what happens
-  when a form cannot be drawn, using it without a flow, what changed from 0.1.21, the limits
+  flow uses it, every method, how a screen leaves when the next one comes (a view
+  transition), backgrounds, style sheets, two Apps on one page, what happens when a form
+  cannot be drawn, using it without a flow, what changed from 0.1.21, the limits
   and the symptoms.
 
 queries:
@@ -22,6 +23,10 @@ queries:
   - "What is @fnet/react-app?"
   - "How does a flow show a form on a page?"
   - "What does setActiveForm do?"
+  - "How does one form screen change into the next in a Flownet flow?"
+  - "Is there a transition between the screens of a flow?"
+  - "How do I turn off the animation between form screens?"
+  - "Does a flow use the View Transitions API?"
   - "How does the app of a flow change from one form to the next?"
   - "How do I give the app of a flow a background image?"
   - "Does a Flownet app load fonts from Google?"
@@ -66,7 +71,7 @@ queries:
 
 # `@fnet/react-app`
 
-The reference for `@fnet/react-app` 0.1.24, built with the Flownet CLI after 1.28.0 and run
+The reference for `@fnet/react-app` 0.1.25, built with the Flownet CLI after 1.28.0 and run
 with React 18.3. Each statement is a test in `tests/app.test.mjs`, which mounts Apps in a DOM.
 
 ## What it is for
@@ -112,7 +117,7 @@ with none.
 | Method | Does |
 | --- | --- |
 | `init({ container, stylesheets? })` | takes the element to draw in. A second `init` is ignored |
-| `setActiveForm({ form, props? })` | shows `form` in place of the form that was there. `props` are kept for `activeFormProps`, not passed |
+| `setActiveForm({ form, props? })` | shows `form` in place of the form that was there. `props` are kept for `activeFormProps`, not passed; `arrived: 'back'` in them is read for the way the screen leaves (see "A screen leaves") |
 | `activeForm`, `activeFormProps` | the form on the screen, and the props it was given with |
 | `setBackgroundImage({ value })`, `getBackgroundImage()` | the address of a picture behind the forms |
 | `setBackgroundColor({ value })`, `getBackgroundColor()` | a colour behind the forms |
@@ -129,6 +134,39 @@ The package also exports `Mount` (see below), `Host` (the component the App draw
 - Changing the background does not start the form again. What was typed stays.
 - The element the App draws in is as high as the container (`height: 100%`). The page gives
   the container its height; the page a build writes makes it as high as the visible screen.
+
+## A screen leaves
+
+When a form takes the place of another, the one that goes does not vanish: it fades out
+while the new one arrives (from 0.1.25).
+
+- **The browser does it**, with a view transition (`document.startViewTransition`). It
+  keeps a picture of the element of the App as it was and shows it over the new screen for
+  180 milliseconds, fading, and moving half a rem in the direction the person is going: up
+  when the flow goes on, down when the person came back (`arrived: 'back'` in the props
+  the form was given with; a flow with `features: back: true` says so).
+- **Only the element of the App takes part.** The rest of the page is not part of the
+  picture and can be clicked while it runs. Two Apps on one page, or a flow mounted in a
+  form, each change their own element.
+- **The new form is on the screen when `setActiveForm` is done**, as before. The form that
+  arrives has its own way of arriving, which is the frame's (`@fnet/react-layout-asya`).
+- **The first form** has nothing that leaves, and is simply shown.
+- **No transition, and the new form simply takes the place**: in a browser without view
+  transitions; for a person who asked for less motion (`prefers-reduced-motion: reduce`);
+  when the browser skips or refuses one; and inside an element that says
+  `data-fnet-motion="none"` (on the container or anything around it), which is how a page
+  turns it off.
+
+While a transition runs, the page has `data-fnet-way` (`on` or `back`) on its root element
+and `view-transition-name: fnet-screen` on the element of the App; both are taken away when
+it is over. The style it needs is added to the head once (`style[data-fnet-screen]`).
+
+Checked in Chrome with a flow of three questions (`fnet-reference` `form/25.yml` of
+`fnetai/cli`): going on and coming back each ran the leaving and the arriving that belong
+to it, the root element and the container were tidied afterwards, and the keyboard was in
+the field of the new screen. How it looks while it runs was not seen: the tool that looks
+at the browser gives no picture during a view transition. Not tried: Safari, Firefox, a
+phone.
 
 ## A background
 
@@ -281,8 +319,9 @@ For a caller, the methods and what they take are the same. What a person may not
 
 ## Limits
 
-- **One form at a time in a screen.** There is no stack of screens and no going back; the
-  flow decides what comes next, also when that is the screen before. A form that needs more
+- **One form at a time in a screen.** The App keeps no stack of screens; the flow decides
+  what comes next, also when that is the screen before (a flow with `features: back: true`
+  keeps the screens it showed, see the forms reference of the Flownet CLI). A form that needs more
   at once mounts pieces of flow in itself.
 - **The App does not pass props.** A form is given as a component that holds them.
 - **React 18 or later.**
