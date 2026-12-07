@@ -1,11 +1,14 @@
 // What the tests need: a DOM, React, and the package as it was built.
 //
-// The tests run on the built package (.workspace/dist), which is what gets published. React,
-// react-dom and jsdom are taken from the same folder, so that the package and the tests share
-// one React.
+// The tests run on the built package, which is what gets published. They are run in the
+// workspace of the project (`frun test` is `fnode node --test`, and the CLI knows where that
+// is), so the built package, React, react-dom and jsdom are found from the folder the tests
+// are started in, and the package and the tests share one React.
 import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const fromWorkspace = createRequire(new URL('../.workspace/package.json', import.meta.url));
+const fromWorkspace = createRequire(join(process.cwd(), 'package.json'));
 
 const { JSDOM } = fromWorkspace('jsdom');
 const dom = new JSDOM('<!doctype html><html><body></body></html>');
@@ -17,7 +20,7 @@ export const React = fromWorkspace('react');
 export const { createRoot } = fromWorkspace('react-dom/client');
 export const act = React.act || fromWorkspace('react-dom/test-utils').act;
 
-export const lib = await import('../.workspace/dist/default/esm/index.js');
+export const lib = await import(pathToFileURL(join(process.cwd(), 'dist/default/esm/index.js')).href);
 
 /**
  * Draw an element into a new container. Returns the container's text, a way to run writes

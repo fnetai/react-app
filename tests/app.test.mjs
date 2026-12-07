@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { join } from 'node:path';
 
 import { React, lib, act } from './env.mjs';
 
@@ -9,7 +10,7 @@ const { App, Host } = lib;
 const h = React.createElement;
 
 // The state package as the app itself sees it.
-const fromWorkspace = createRequire(new URL('../.workspace/package.json', import.meta.url));
+const fromWorkspace = createRequire(join(process.cwd(), 'package.json'));
 const state = await import(fromWorkspace.resolve('@fnet/react-app-state'));
 
 const container = () => {
