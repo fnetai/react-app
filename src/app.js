@@ -355,7 +355,10 @@ export default class App {
         };
 
         // What the keeper of the back of the browser is told, once the form is on the screen.
-        const tell = () => came(container, { back: context.props?.arrived === 'back', way: context.props?.actionBack });
+        // (first: the first form of this app. One that came back at once is a flow that is
+        // come back into, inside a form that came back itself: one going back, not two.)
+        const first = !this.#form;
+        const tell = () => came(container, { back: context.props?.arrived === 'back', way: context.props?.actionBack, first });
 
         // The first form has nothing that leaves.
         if (!leaves) {

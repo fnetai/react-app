@@ -133,6 +133,7 @@ export const release = (element) => {
  * @param {Object} screen
  * @param {boolean} screen.back - The person came back to it.
  * @param {Function} [screen.way] - Its way back, when it has one.
+ * @param {boolean} [screen.first] - It is the first form of its app.
  */
 export const came = (element, screen) => {
     if (kept.size === 0 || ![...kept].some(other => other === element || other.contains(element))) return;
@@ -140,6 +141,10 @@ export const came = (element, screen) => {
     last = typeof screen.way === 'function' ? () => screen.way() : null;
 
     if (screen.back) {
+        // The first form of an app, and the person came back to it: a flow shown inside a
+        // form (mounted) is come back into, with the form around it. That form told already.
+        if (screen.first) return;
+
         // Led here by the back of the browser: its entry is off already.
         if (leading !== null) {
             clearTimeout(leading);
