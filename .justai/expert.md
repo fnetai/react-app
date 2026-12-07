@@ -31,14 +31,14 @@ The application a flow shows its forms in. A flow with form steps makes one App,
 element of the page to draw in, and says step by step which form is on the screen. The App
 owns that element: one form at a time, a background if one is asked for, and nothing else.
 
-The documents describe `@fnet/react-app` 0.1.24, built with the Flownet CLI after 1.28.0 and
+The documents describe `@fnet/react-app` 0.1.25, built with the Flownet CLI after 1.28.0 and
 run with React 18.3.
 
 ## Documents
 
 | Document | Holds |
 | --- | --- |
-| `expert/reference/react-app.md` | the reference: what the App is for, how a flow uses it, the methods, backgrounds, style sheets, two Apps on one page, `Mount` (a piece of flow shown inside a form), a form that cannot be drawn, use without a flow, what changed from 0.1.21, limits, symptoms |
+| `expert/reference/react-app.md` | the reference: what the App is for, how a flow uses it, the methods, how a screen leaves when the next one comes, backgrounds, style sheets, two Apps on one page, `Mount` (a piece of flow shown inside a form), a form that cannot be drawn, use without a flow, what changed from 0.1.21, limits, symptoms |
 
 The frame of a screen is `@fnet/react-layout-asya`; the state of the application is
 `@fnet/react-app-state`. The form step of a flow is in the forms reference of the Flownet CLI.
