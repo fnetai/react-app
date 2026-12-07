@@ -27,6 +27,8 @@ and shows the form of each step as the flow reaches it.
   comes says how (`transition`: `slide`, `fade`, `push`, `scroll`, `zoom`, `cards`, `flip`,
   `reveal`, `blur`, `none`, or a name of the page's own). What is the same thing on both
   screens stays in its place (`data-fnet-stays`).
+- `init({ container, history: true })`: the back of the browser, and the swipe back of a
+  phone, lead the way back of the flow, one screen for each press.
 - `Mount` shows a piece of flow inside a form, which keeps its place: a header that stays
   while the questions change, two flows side by side.
 

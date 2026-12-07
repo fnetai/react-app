@@ -523,3 +523,124 @@ test('what stays: a thing marked data-fnet-stays has a name of its own on both s
   delete document.startViewTransition;
   await act(async () => { await app.destroy(); });
 });
+
+// ── The back of the browser ─────────────────────────────────────────────────────────────────
+
+test('history: true: the back of the browser leads the way back of the flow, one screen for each press', async () => {
+  const wait = (ms = 40) => new Promise(done => setTimeout(done, ms));
+  const depth = () => window.history.state?.fnetBack ?? 0;
+  const went = [];
+
+  // A screen as a flow gives it: with a way back in its props, and an arrow marked as the
+  // way back (the frame of the forms does that).
+  const screen = (name, { way = false, arrived, marked = true } = {}) => ({
+    form: () => h('div', null,
+      way && marked ? h('button', { 'data-fnet-back': '', onClick: () => went.push(`arrow of ${name}`) }, '<') : null,
+      h('p', null, name)),
+    props: { ...(way ? { actionBack: () => went.push(`prop of ${name}`) } : {}), ...(arrived ? { arrived } : {}) }
+  });
+  const show = (...given) => act(async () => { await app.setActiveForm(screen(...given)); });
+  const press = (way) => act(async () => { window.history[way](); await wait(); });
+
+  const element = container();
+  const app = new App();
+  await act(async () => { await app.init({ container: element, history: true }); });
+  const start = window.history.length;
+
+  // The first screen has no way back: nothing is added.
+  await show('one');
+  assert.equal(window.history.length, start);
+
+  // Each screen that comes going on with a way back adds an entry.
+  await show('two', { way: true });
+  await show('three', { way: true });
+  assert.equal(window.history.length, start + 2);
+  assert.equal(depth(), 2);
+
+  // Back in the browser: the arrow of the screen is pressed for the person.
+  await press('back');
+  assert.deepEqual(went, ['arrow of three']);
+  assert.equal(depth(), 1);
+
+  // The flow shows the screen before. It came back: no entry for it.
+  await show('two', { way: true, arrived: 'back' });
+  assert.equal(depth(), 1);
+
+  // Forward in the browser leads nowhere, and the browser is put back.
+  await press('forward');
+  await wait();
+  assert.equal(depth(), 1);
+  assert.deepEqual(went, ['arrow of three']);
+
+  // The person presses the arrow on the page: the flow shows the first screen, and the
+  // entry of the screen that was left is taken off here.
+  await show('one', { arrived: 'back' });
+  await wait();
+  assert.equal(depth(), 0);
+
+  // A form that did not mark its button: its way back is called as the flow gave it.
+  await show('plain', { way: true, marked: false });
+  assert.equal(depth(), 1);
+  await press('back');
+  assert.deepEqual(went.at(-1), 'prop of plain');
+
+  // When it lets go, the history is the page's alone again.
+  await act(async () => { await app.destroy(); });
+  const before = went.length;
+  await press('forward');
+  await press('back');
+  assert.equal(went.length, before);
+});
+
+test('without history: true the history of the browser is not touched', async () => {
+  const element = container();
+  const app = new App();
+  await act(async () => { await app.init({ container: element }); });
+  const start = window.history.length;
+  await act(async () => { await app.setActiveForm({ form: () => h('p', null, 'one') }); });
+  await act(async () => { await app.setActiveForm({ form: () => h('p', null, 'two'), props: { actionBack: () => {} } }); });
+  assert.equal(window.history.length, start);
+  await act(async () => { await app.destroy(); });
+});
+
+test('the back of the browser takes the innermost way back: a question in a group before the group', async () => {
+  const wait = (ms = 40) => new Promise(done => setTimeout(done, ms));
+  const went = [];
+  const element = container();
+  const app = new App();
+  await act(async () => { await app.init({ container: element, history: true }); });
+
+  // A group with its own arrow, and inside it a piece of flow with a screen of its own.
+  const inner = new App();
+  const Group = () => {
+    const place = React.useRef(null);
+    React.useEffect(() => { inner.init({ container: place.current }); }, []);
+    return h('div', null,
+      h('button', { 'data-fnet-back': '', onClick: () => went.push('group') }, '<'),
+      h('div', { ref: place, 'data-mount': '' }));
+  };
+  await act(async () => { await app.setActiveForm({ form: () => h('p', null, 'welcome') }); });
+  await act(async () => { await app.setActiveForm({ form: Group, props: { actionBack: () => {} } }); });
+  await act(async () => { await wait(); });
+
+  // The first question inside has no way back of its own; the second has.
+  await act(async () => { await inner.setActiveForm({ form: () => h('p', null, 'first') }); });
+  assert.equal(window.history.state?.fnetBack, 1, 'a screen without a way back adds nothing');
+  await act(async () => {
+    await inner.setActiveForm({
+      form: () => h('div', null, h('button', { 'data-fnet-back': '', onClick: () => went.push('second question') }, '<')),
+      props: { actionBack: () => {} }
+    });
+  });
+  assert.equal(window.history.state?.fnetBack, 2);
+
+  await act(async () => { window.history.back(); await wait(); });
+  assert.deepEqual(went, ['second question']);
+
+  await act(async () => { await inner.setActiveForm({ form: () => h('p', null, 'first'), props: { arrived: 'back' } }); });
+  await act(async () => { window.history.back(); await wait(); });
+  assert.deepEqual(went, ['second question', 'group']);
+
+  await act(async () => { await inner.destroy(); await app.destroy(); });
+});
+
