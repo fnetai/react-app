@@ -393,3 +393,133 @@ test('a screen leaves: where the browser can, the form that goes fades while the
   delete document.startViewTransition;
   await act(async () => { await app.destroy(); });
 });
+
+test('how the screens change is said by the form that comes: transition in its props', async () => {
+  let end;
+  document.startViewTransition = (update) => {
+    const done = Promise.resolve().then(update);
+    const finished = new Promise((resolve) => { end = resolve; });
+    return { ready: done, updateCallbackDone: done, finished };
+  };
+  const root = document.documentElement;
+  const how = () => root.getAttribute('data-fnet-transition');
+
+  const element = container();
+  const app = new App();
+  await act(async () => { await app.init({ container: element }); });
+  await act(async () => { await app.setActiveForm({ form: () => h('p', null, 'one') }); });
+
+  // Nothing said: the one without a name, and the frame of the form arrives as it did.
+  let seen;
+  await act(async () => {
+    const shown = app.setActiveForm({ form: () => h('p', null, 'two'), props: {} });
+    seen = how();
+    await shown;
+  });
+  assert.equal(seen, 'slide');
+  assert.equal(element.hasAttribute('data-fnet-brings'), false);
+  await act(async () => { end(); await Promise.resolve(); });
+  assert.equal(how(), null, 'tidied when the transition is over');
+
+  // A name: on the page while the screens change, with the way the person goes; and the
+  // element of the app says that it brings the screen in itself.
+  await act(async () => {
+    const shown = app.setActiveForm({ form: () => h('p', null, 'three'), props: { transition: 'push', arrived: 'back' } });
+    seen = [how(), root.getAttribute('data-fnet-way'), root.style.getPropertyValue('--fnet-dir')];
+    await shown;
+  });
+  assert.deepEqual(seen, ['push', 'back', '1']);
+  assert.equal(element.getAttribute('data-fnet-brings'), 'push');
+  await act(async () => { end(); await Promise.resolve(); });
+  assert.equal(root.style.getPropertyValue('--fnet-dir'), '');
+
+  // Where lines run from right to left, the sides are the other way round.
+  element.setAttribute('dir', 'rtl');
+  element.style.direction = 'rtl';
+  await act(async () => {
+    const shown = app.setActiveForm({ form: () => h('p', null, 'four'), props: { transition: 'push' } });
+    seen = root.style.getPropertyValue('--fnet-dir');
+    await shown;
+    end();
+  });
+  assert.equal(seen, '-1');
+
+  // reveal: the screen opens from a place, which the page is told.
+  await act(async () => {
+    const shown = app.setActiveForm({ form: () => h('p', null, 'five'), props: { transition: 'reveal' } });
+    seen = ['--fnet-x', '--fnet-y', '--fnet-r'].map(property => root.style.getPropertyValue(property));
+    await shown;
+    end();
+  });
+  assert.ok(seen.every(value => /px$/.test(value)), seen.join(' '));
+
+  // A name of one's own goes on the page as it is: the style sheet of the page says the rest.
+  await act(async () => {
+    const shown = app.setActiveForm({ form: () => h('p', null, 'six'), props: { transition: 'mine' } });
+    seen = how();
+    await shown;
+    end();
+  });
+  assert.equal(seen, 'mine');
+
+  // none: the new form simply takes the place, and the frame arrives on its own again.
+  let asked = 0;
+  const transitions = document.startViewTransition;
+  document.startViewTransition = (update) => { asked += 1; return transitions(update); };
+  for (const none of ['none', false]) {
+    await act(async () => { await app.setActiveForm({ form: () => h('p', null, 'seven'), props: { transition: none } }); });
+  }
+  assert.equal(asked, 0);
+  assert.equal(element.hasAttribute('data-fnet-brings'), false);
+  assert.equal(text(element), 'seven');
+
+  // Every transition with a name is in the style sheet, for both screens.
+  const css = document.head.querySelector('style[data-fnet-screen]').textContent;
+  for (const name of ['slide', 'fade', 'push', 'scroll', 'zoom', 'cards', 'flip', 'reveal', 'blur']) {
+    assert.ok(css.includes(`html[data-fnet-transition="${name}"]::view-transition-old(fnet-screen)`), name);
+    assert.ok(css.includes(`html[data-fnet-transition="${name}"]::view-transition-new(fnet-screen)`), name);
+  }
+
+  delete document.startViewTransition;
+  await act(async () => { await app.destroy(); });
+});
+
+test('what stays: a thing marked data-fnet-stays has a name of its own on both screens', async () => {
+  let end;
+  document.startViewTransition = (update) => {
+    const done = Promise.resolve().then(update);
+    const finished = new Promise((resolve) => { end = resolve; });
+    return { ready: done, updateCallbackDone: done, finished };
+  };
+
+  const element = container();
+  const app = new App();
+  await act(async () => { await app.init({ container: element }); });
+
+  const screen = (words) => () => h('div', null,
+    h('b', { 'data-fnet-stays': 'way', id: `way-${words}` }, '<'),
+    h('i', { 'data-fnet-stays': 'way', id: `second-${words}` }, 'the same key again'),
+    // What a flow inside the form shows is that flow's own.
+    h('div', { 'data-mount': '' }, h('u', { 'data-fnet-stays': 'inner', id: `inner-${words}` }, '.')),
+    h('p', null, words));
+
+  await act(async () => { await app.setActiveForm({ form: screen('one') }); });
+  assert.equal(document.getElementById('way-one').style.viewTransitionName, '', 'no names while nothing changes');
+
+  let before;
+  await act(async () => {
+    const shown = app.setActiveForm({ form: screen('two'), props: {} });
+    before = ['way-one', 'second-one', 'inner-one'].map(id => document.getElementById(id).style.viewTransitionName);
+    await shown;
+  });
+  assert.deepEqual(before, ['fnet-stays-way', '', ''], 'on the screen that goes: each key once, and not inside a mount');
+  assert.equal(document.getElementById('way-one'), null);
+  assert.equal(document.getElementById('way-two').style.viewTransitionName, 'fnet-stays-way', 'on the screen that comes');
+  assert.equal(document.getElementById('inner-two').style.viewTransitionName, '');
+
+  await act(async () => { end(); await Promise.resolve(); });
+  assert.equal(document.getElementById('way-two').style.viewTransitionName, '', 'tidied when the transition is over');
+
+  delete document.startViewTransition;
+  await act(async () => { await app.destroy(); });
+});
