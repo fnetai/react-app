@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { Provider } from "@fnet/react-app-state";
 
 import Host from "./host";
+import { keep, release, came } from "./back";
 
 /*
  * A SCREEN LEAVES, AND ANOTHER COMES. When a form takes the place of another, the browser
@@ -273,6 +274,9 @@ export default class App {
      * @param {Element} options.container - The element of the page the forms are drawn in.
      * @param {string[]} [options.stylesheets] - Addresses of style sheets to add to the page
      *   (a typeface, for instance). Nothing is fetched unless it is named here.
+     * @param {boolean} [options.history] - true: the back of the browser (and the swipe back
+     *   of a phone) leads the way back of the flow shown here, one screen for each press
+     *   (see back.js). Without it the history of the browser is not touched.
      */
     async init(options = {}) {
         if (this.#container) return; // Already initialized
@@ -282,6 +286,7 @@ export default class App {
         for (const href of options.stylesheets || []) this.#addStylesheet(href);
 
         watchPresses();
+        if (options.history === true) keep(this.#container);
 
         await this.renderApp();
     }
@@ -349,8 +354,14 @@ export default class App {
             this.#changed({ form: true });
         };
 
+        // What the keeper of the back of the browser is told, once the form is on the screen.
+        const tell = () => came(container, { back: context.props?.arrived === 'back', way: context.props?.actionBack });
+
         // The first form has nothing that leaves.
-        if (!leaves) return change();
+        if (!leaves) {
+            change();
+            return tell();
+        }
 
         const root = document.documentElement;
         let transition;
@@ -403,7 +414,8 @@ export default class App {
         }
         catch {
             tidy();
-            return show();
+            show();
+            return tell();
         }
 
         // A transition that the browser skips (another one started, the page is hidden) is
@@ -414,6 +426,7 @@ export default class App {
         try { await transition.updateCallbackDone; }
         catch { /* the form could not be drawn: the host says so on the screen */ }
         show();
+        tell();
     }
 
     get activeForm() {
@@ -452,6 +465,7 @@ export default class App {
 
         this.#listeners.clear();
         this.#container?.removeAttribute?.(BRINGS);
+        if (this.#container) release(this.#container);
         this.#container = null;
         this.#form = null;
         this.#formProps = null;

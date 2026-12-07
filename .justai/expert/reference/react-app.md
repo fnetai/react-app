@@ -37,6 +37,11 @@ queries:
   - "How do I move a picture from one form screen to the next (shared element)?"
   - "What is data-fnet-stays?"
   - "What is data-fnet-brings?"
+  - "How do I make the back button of the browser go back one form in a flow?"
+  - "How does the swipe back of a phone work with the forms of a flow?"
+  - "What does init({ history: true }) of @fnet/react-app do?"
+  - "Why does the forward button of the browser do nothing in a flow?"
+  - "What is data-fnet-back?"
   - "How do I give the app of a flow a background image?"
   - "Does a Flownet app load fonts from Google?"
   - "Can two flows with forms be on one page?"
@@ -58,6 +63,9 @@ queries:
   - "data-fnet-stays fnet-stays view-transition-name"
   - "shared element transition between form screens"
   - "::view-transition-old(fnet-screen)"
+  - "init history true"
+  - "browser back button history pushState popstate"
+  - "data-fnet-back"
   - "setBackgroundImage setBackgroundColor"
   - "app.destroy"
   - "host of the forms"
@@ -258,6 +266,51 @@ the page was tidied afterwards. How it looks while it runs was not seen: the too
 looks at the browser gives no picture during a view transition. Not tried: Safari, Firefox,
 a phone.
 
+## The back of the browser
+
+A person on a phone goes back with the back of the browser, or with a swipe from the edge,
+not with an arrow on the page. Told to, the App makes that lead the way back of its flow
+(from 0.1.27):
+
+```js
+await app.init({ container, history: true });
+```
+
+A flow says it with `features: history: true` (the forms reference of the Flownet CLI).
+Without it the history of the browser is not touched, and its back leaves the page.
+
+- **Going on adds an entry.** Every form that comes going on and has a way back
+  (`actionBack` in its props) adds an entry to the history of the browser, at the same
+  address. The person had just pressed something to get there, so the browser counts the
+  entry as theirs (Chrome passes over entries a page adds on its own).
+- **Back in the browser takes one off and leads back.** The element marked `data-fnet-back`
+  on the screen is clicked for the person (the arrow of the frame,
+  `@fnet/react-layout-asya` 0.2.8), so the answer as it is, sent or not, goes with it as
+  with the arrow. Of several, the innermost is taken: a question in a group before the
+  group; with flows side by side, the one the keyboard is in. A form that marks nothing
+  has the `actionBack` of its props called.
+- **The arrow and the browser stay together.** When the person presses the arrow on the
+  page (a form comes with `arrived: 'back'` that the browser did not lead to), one entry
+  is taken off here.
+- **Forward leads nowhere.** A screen is reached by answering the one before, so the
+  browser is put back where it was.
+- **Where the flow has no way back, back leaves the page**, in one press: from the first
+  screen, and from a screen after a door that closed (`back: false` in the flow). Entries
+  of the flow that are left in the history are passed over.
+- **One history for the page.** Every App on the page tells what came, also the Apps of
+  flows mounted in a form, and they are counted together. Only the App the page starts
+  needs `history: true`.
+- The entry is `history.state` with what was there and `fnetBack` (how many entries the
+  flow has added), so a page with a router of its own sees its state unchanged and the
+  same address.
+
+Checked in Chrome with the back and forward of the browser itself (`fnet-reference`
+`form/37.yml` of `fnetai/cli`): three questions answered with the keyboard, back twice
+without touching the page (the second question with its unsent word, then the first),
+forward (nothing), the arrow on the page (one entry less), and back from the last screen
+after its door closed (the page before, in one press). Not tried: Safari, Firefox, the
+swipe of a real phone.
+
 ## A background
 
 ```js
@@ -417,6 +470,13 @@ For a caller, the methods and what they take are the same. What a person may not
 | what is the same on both screens | part of the picture that leaves | `data-fnet-stays` keeps it in its place |
 | on the element of the App | | `data-fnet-brings` with a transition other than `slide` |
 
+## What changed in 0.1.27
+
+| | 0.1.26 | 0.1.27 |
+| --- | --- | --- |
+| the back of the browser | leaves the page | with `init({ history: true })`: leads the way back of the flow |
+| without `history: true` | | as 0.1.26: the history is not touched |
+
 ## Limits
 
 - **One form at a time in a screen.** The App keeps no stack of screens; the flow decides
@@ -427,6 +487,10 @@ For a caller, the methods and what they take are the same. What a person may not
 - **React 18 or later.**
 - **A mounted piece of flow cannot be stopped.** A Mount that leaves while its piece waits
   leaves that piece waiting (see "Mount").
+- **The back of the browser goes one screen for each press.** A jump over several entries
+  (a long press on the back button) leads back once; the arrow leads the rest.
+- **A reload starts the flow again**, with the entries it had added still in the history:
+  back then passes over them and leaves the page.
 - **A transition cannot be stopped half way.** A second form that comes while one runs
   ends the first transition and starts its own.
 - **`flip` and `reveal` need the whole screen in the picture.** Inside a small element on a
@@ -445,6 +509,8 @@ For a caller, the methods and what they take are the same. What a person may not
 | the page is empty | no form was given yet, or the container has no height | `setActiveForm`; give the container a height |
 | the typeface changed to Helvetica or Arial | 0.1.22 no longer fetches Roboto | `stylesheets: [...]`, or a form that uses the system typeface |
 | the screens change with a plain fade though a name was given | the name is not one of the ten, and the page has no rules for it | check the spelling; or write the rules (see "A transition of the page's own") |
+| the back of the browser leaves the page though the screen has an arrow | the App was not told to keep it | `features: history: true` on the flow, or `init({ history: true })` |
+| the back of the browser needs two presses | the form does not mark its way back and its `actionBack` does nothing the first time | mark the button `data-fnet-back`; with the frame, update to `@fnet/react-layout-asya` 0.2.8 |
 | nothing moves between the screens | the person asked for less motion, the browser has no view transitions, or something around the app says `data-fnet-motion="none"` | expected; `document.startViewTransition` tells whether the browser can |
 | the arrow of the way back slides away with the screen | the frame is older than `@fnet/react-layout-asya` 0.2.7 and marks nothing | update the frame |
 | a picture set as the background is not seen behind a form | the frame of the form paints its own background (`@fnet/react-layout-asya` 0.2 with an App before 0.1.22) | update `@fnet/react-app` |
