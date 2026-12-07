@@ -13,8 +13,10 @@ summary: |
   The reference for `@fnet/react-app`: the application a Flownet flow shows its forms in. A
   flow with form steps makes one App, gives it the element of the page to draw in, and says
   step by step which form is on the screen. The document covers what the App is for, how a
-  flow uses it, every method, how a screen leaves when the next one comes (a view
-  transition), backgrounds, style sheets, two Apps on one page, what happens when a form
+  flow uses it, every method, how one screen changes into the next (a view transition, in
+  ten ways with a name: slide, fade, push, scroll, zoom, cards, flip, reveal, blur, none, or
+  one of the page's own), what stays in its place while the screens change
+  (`data-fnet-stays`), backgrounds, style sheets, two Apps on one page, what happens when a form
   cannot be drawn, using it without a flow, what changed from 0.1.21, the limits
   and the symptoms.
 
@@ -28,6 +30,13 @@ queries:
   - "How do I turn off the animation between form screens?"
   - "Does a flow use the View Transitions API?"
   - "How does the app of a flow change from one form to the next?"
+  - "Which transitions between form screens does @fnet/react-app have?"
+  - "How do I choose the transition of a form screen?"
+  - "How do I write a transition of my own between the screens of a flow?"
+  - "How do I keep an element in place while the screens of a flow change?"
+  - "How do I move a picture from one form screen to the next (shared element)?"
+  - "What is data-fnet-stays?"
+  - "What is data-fnet-brings?"
   - "How do I give the app of a flow a background image?"
   - "Does a Flownet app load fonts from Google?"
   - "Can two flows with forms be on one page?"
@@ -43,6 +52,12 @@ queries:
   - "@fnet/react-app"
   - "App init container"
   - "setActiveForm form props"
+  - "transition prop of a form"
+  - "slide fade push scroll zoom cards flip reveal blur none"
+  - "data-fnet-transition data-fnet-way"
+  - "data-fnet-stays fnet-stays view-transition-name"
+  - "shared element transition between form screens"
+  - "::view-transition-old(fnet-screen)"
   - "setBackgroundImage setBackgroundColor"
   - "app.destroy"
   - "host of the forms"
@@ -137,36 +152,111 @@ The package also exports `Mount` (see below), `Host` (the component the App draw
 
 ## A screen leaves
 
-When a form takes the place of another, the one that goes does not vanish: it fades out
-while the new one arrives (from 0.1.25).
+When a form takes the place of another, the one that goes does not vanish: the screens
+change into each other (from 0.1.25; with a choice of how from 0.1.26).
 
 - **The browser does it**, with a view transition (`document.startViewTransition`). It
-  keeps a picture of the element of the App as it was and shows it over the new screen for
-  180 milliseconds, fading, and moving half a rem in the direction the person is going: up
-  when the flow goes on, down when the person came back (`arrived: 'back'` in the props
-  the form was given with; a flow with `features: back: true` says so).
+  keeps a picture of the element of the App as it was and shows it with the new screen for
+  a moment, each moved or faded as the transition says.
+- **The form that comes says how**, in its props: `transition: 'push'`. Nothing said is
+  `slide`. A flow writes the prop for every form step with `features: transition` (the
+  forms reference of the Flownet CLI).
+- **A transition knows which way the person goes.** `arrived: 'back'` in the props of the
+  form that comes says that the person came back to it (a flow with `features: back: true`
+  says so); the screens then change the other way round.
 - **Only the element of the App takes part.** The rest of the page is not part of the
   picture and can be clicked while it runs. Two Apps on one page, or a flow mounted in a
-  form, each change their own element.
-- **The new form is on the screen when `setActiveForm` is done**, as before. The form that
-  arrives has its own way of arriving, which is the frame's (`@fnet/react-layout-asya`).
+  form, each change their own element. A screen that moves far is kept inside that element.
+- **The new form is on the screen when `setActiveForm` is done**, as before.
 - **The first form** has nothing that leaves, and is simply shown.
-- **No transition, and the new form simply takes the place**: in a browser without view
-  transitions; for a person who asked for less motion (`prefers-reduced-motion: reduce`);
-  when the browser skips or refuses one; and inside an element that says
-  `data-fnet-motion="none"` (on the container or anything around it), which is how a page
-  turns it off.
+- **No transition, and the new form simply takes the place**: with `transition: 'none'` (or
+  `false`); in a browser without view transitions; for a person who asked for less motion
+  (`prefers-reduced-motion: reduce`); when the browser skips or refuses one; and inside an
+  element that says `data-fnet-motion="none"` (on the container or anything around it),
+  which is how a page turns it off.
 
-While a transition runs, the page has `data-fnet-way` (`on` or `back`) on its root element
-and `view-transition-name: fnet-screen` on the element of the App; both are taken away when
-it is over. The style it needs is added to the head once (`style[data-fnet-screen]`).
+### The transitions
 
-Checked in Chrome with a flow of three questions (`fnet-reference` `form/25.yml` of
-`fnetai/cli`): going on and coming back each ran the leaving and the arriving that belong
-to it, the root element and the container were tidied afterwards, and the keyboard was in
-the field of the new screen. How it looks while it runs was not seen: the tool that looks
-at the browser gives no picture during a view transition. Not tried: Safari, Firefox, a
-phone.
+| `transition` | Going on | Coming back | Takes |
+| --- | --- | --- | --- |
+| `slide` (or nothing) | the one that goes fades out and moves half a rem up, the new one fades in | it moves down instead | 180 ms |
+| `fade` | one fades into the other | the same | 260 ms |
+| `push` | the next screen comes in from the far side and covers the one before, which moves a third of the way the other way and darkens a little: a phone going from a list to one of its rows | the screen on top is pulled away to the side it came from, and the one under it comes back | 500 ms |
+| `scroll` | the next screen comes up from below while the one before goes up and out, like the next page of a column | both go down | 520 ms |
+| `zoom` | going on is going in: the one before grows towards the person and is gone, the next one comes from a little smaller | the one that goes shrinks away, the one before comes from a little larger | 420 ms |
+| `cards` | the next screen is laid over the one before like a card from below, with round corners until it lies; the one under it steps back and darkens | the card is taken off downwards, the one under it comes forward | 520 ms |
+| `flip` | the screen turns over about its upright middle, and the next one is on its back | it turns the other way | 640 ms |
+| `reveal` | the next screen opens in a circle from where the person pressed (the button), over the one before | the screen closes into the place that was pressed (the arrow of the way back) | 560 ms, 480 back |
+| `blur` | the one before goes out of focus and fades, the next one comes into focus | the same | 380 ms |
+| `none` | the new form takes the place | | |
+
+- The ones that move far or settle (`push`, `scroll`, `zoom`, `cards`, `reveal`) use one
+  curve: quick to start, long to settle, no bounce (`cubic-bezier(0.32, 0.72, 0, 1)`).
+- **Sides follow the direction of the text.** Where lines run from right to left (the
+  computed `direction` of the element of the App), `push` and `flip` are mirrored.
+- **Where the person pressed** is the last press of the pointer inside the element of the
+  App. After a key was pressed (Enter sent the answer) it is the middle of the element the
+  keyboard is in, and without one the middle of the screen.
+
+### A transition of the page's own
+
+A name that is none of the above is put on the page as it is, and the page's own style
+sheet says what the two pictures do:
+
+```css
+html[data-fnet-transition="mine"]::view-transition-old(fnet-screen) { animation: 300ms both mine-out; }
+html[data-fnet-transition="mine"]::view-transition-new(fnet-screen) { animation: 300ms both mine-in; }
+html[data-fnet-transition="mine"][data-fnet-way="back"]::view-transition-old(fnet-screen) { animation-name: mine-out-back; }
+```
+
+`--fnet-go` is `1` going on and `-1` coming back, `--fnet-dir` is `1` or `-1` with the
+direction of the text; a keyframe can be written once with them
+(`translateX(calc(100% * var(--fnet-go)))`). Without rules for the name, the browser fades
+one into the other.
+
+### What stays
+
+Something that is the same thing on both screens should not leave and arrive: the arrow of
+the way back, how far, a picture the next question is still about. A form marks it:
+
+```html
+<img data-fnet-stays="product" src="..." />
+```
+
+The App gives each marked thing in its element a name of its own in the transition,
+`fnet-stays-<key>`, on the screen that goes and on the one that comes. The browser then
+takes it out of the picture of the screen and moves it from its place and size on the one
+to its place and size on the other (420 ms, the curve above), fading one into the other,
+while the screens change around it. A thing only one of the two screens has fades in or
+out where it is.
+
+- The frame of the forms (`@fnet/react-layout-asya` 0.2.7) marks the arrow of the way back
+  (`asya-back`) and how far (`asya-progress`), so with any transition they hold their
+  place.
+- **A key once on a screen.** With the same key twice, the first one stays and the other
+  is part of the screen.
+- **What a flow mounted in the form shows is that flow's own** (inside `[data-mount]`): its
+  App names it when its own screens change.
+- A style sheet can say more with the name: `::view-transition-old(fnet-stays-product)`,
+  `::view-transition-group(.fnet-stays)` for all of them.
+
+### What is on the page while it runs
+
+| On | Is | Until |
+| --- | --- | --- |
+| `<html>` | `data-fnet-way` (`on` or `back`), `data-fnet-transition` (the name), `--fnet-go`, `--fnet-dir`; with `reveal` also `--fnet-x`, `--fnet-y`, `--fnet-r` (the place and how far the farthest corner is, in pixels) | the transition is over |
+| the element of the App | `view-transition-name: fnet-screen` | the transition is over |
+| each thing that stays | `view-transition-name: fnet-stays-<key>`, `view-transition-class: fnet-stays` | the transition is over |
+| the element of the App | `data-fnet-brings="<name>"`: the App brings this screen in itself, so the frame of the form does not also arrive on its own. Not with `slide`, which is the frame's arrival and the App's leaving together, as in 0.1.25 | the next form |
+| `<head>` | `style[data-fnet-screen]`, added once | |
+
+Checked in Chrome with the gallery flow of `fnetai/cli` (`fnet-reference`
+`form/36.yml`, where the transition is picked on the screen): each of the nine was run going
+on and coming back, stopped half way, and the two pictures read from the page (where they
+were, how see-through, how clipped); the arrow and how far were in groups of their own;
+the page was tidied afterwards. How it looks while it runs was not seen: the tool that
+looks at the browser gives no picture during a view transition. Not tried: Safari, Firefox,
+a phone.
 
 ## A background
 
@@ -317,6 +407,16 @@ For a caller, the methods and what they take are the same. What a person may not
   typeface of its list (Helvetica or Arial). A page that wants Roboto names its style sheet.
 - `formVersion` is no longer written to the shared store. Nothing but the host read it.
 
+## What changed in 0.1.26
+
+| | 0.1.25 | 0.1.26 |
+| --- | --- | --- |
+| how the screens change | one way: the one that goes fades out | `transition` in the props of the form that comes: ten names, or one of the page's own |
+| a form that says nothing | fades out, half a rem up or down | the same (`slide`) |
+| the style rules | on `html[data-fnet-way]` | on `html[data-fnet-transition="<name>"]`; `data-fnet-way` is still set |
+| what is the same on both screens | part of the picture that leaves | `data-fnet-stays` keeps it in its place |
+| on the element of the App | | `data-fnet-brings` with a transition other than `slide` |
+
 ## Limits
 
 - **One form at a time in a screen.** The App keeps no stack of screens; the flow decides
@@ -327,6 +427,11 @@ For a caller, the methods and what they take are the same. What a person may not
 - **React 18 or later.**
 - **A mounted piece of flow cannot be stopped.** A Mount that leaves while its piece waits
   leaves that piece waiting (see "Mount").
+- **A transition cannot be stopped half way.** A second form that comes while one runs
+  ends the first transition and starts its own.
+- **`flip` and `reveal` need the whole screen in the picture.** Inside a small element on a
+  large page they still work, but are made for a screen that is the page.
+- **A person who asked for less motion gets no transition at all**, not a quieter one.
 - The tests of this package run in jsdom, not in a browser. Flows mounted in the form of
   another flow were played in jsdom (`fnet-reference` `form/13.yml` to `form/16.yml` in
   `fnetai/cli`); one of them, two flows side by side (`form/15.yml`), was also gone through
@@ -339,6 +444,9 @@ For a caller, the methods and what they take are the same. What a person may not
 | `This screen could not be shown.` and a message | the form threw while it was drawn | read the message; in a flow, check that `form:` names a component |
 | the page is empty | no form was given yet, or the container has no height | `setActiveForm`; give the container a height |
 | the typeface changed to Helvetica or Arial | 0.1.22 no longer fetches Roboto | `stylesheets: [...]`, or a form that uses the system typeface |
+| the screens change with a plain fade though a name was given | the name is not one of the ten, and the page has no rules for it | check the spelling; or write the rules (see "A transition of the page's own") |
+| nothing moves between the screens | the person asked for less motion, the browser has no view transitions, or something around the app says `data-fnet-motion="none"` | expected; `document.startViewTransition` tells whether the browser can |
+| the arrow of the way back slides away with the screen | the frame is older than `@fnet/react-layout-asya` 0.2.7 and marks nothing | update the frame |
 | a picture set as the background is not seen behind a form | the frame of the form paints its own background (`@fnet/react-layout-asya` 0.2 with an App before 0.1.22) | update `@fnet/react-app` |
 
 ## Tests
