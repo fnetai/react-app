@@ -524,4 +524,4 @@ For a caller, the methods and what they take are the same. What a person may not
 ## Tests
 
 `fnode build`, then `frun test`: `tests/app.test.mjs` runs on the built package with React
-and a DOM (jsdom) from `.workspace`.
+and a DOM (jsdom) from the workspace of the project, where `frun test` runs them.
