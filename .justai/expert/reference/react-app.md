@@ -292,6 +292,12 @@ Without it the history of the browser is not touched, and its back leaves the pa
 - **The arrow and the browser stay together.** When the person presses the arrow on the
   page (a form comes with `arrived: 'back'` that the browser did not lead to), one entry
   is taken off here.
+- **A flow that is come back into counts once.** When a form that shows a flow in itself
+  comes back, the flow inside may come back at once to the screen it was left at (the
+  Flownet CLI does that for a mounted flow): the first form of the new App inside, with
+  `arrived: 'back'`. That is the same going back, and no second entry is taken off (from
+  0.1.28; with 0.1.27 the browser was one entry short after it, and its back left the page
+  one screen early).
 - **Forward leads nowhere.** A screen is reached by answering the one before, so the
   browser is put back where it was.
 - **Where the flow has no way back, back leaves the page**, in one press: from the first

@@ -644,3 +644,42 @@ test('the back of the browser takes the innermost way back: a question in a grou
   await act(async () => { await inner.destroy(); await app.destroy(); });
 });
 
+test('a flow that is come back into, inside a form that came back: one going back, not two', async () => {
+  const wait = (ms = 40) => new Promise(done => setTimeout(done, ms));
+  const depth = () => window.history.state?.fnetBack ?? 0;
+  const element = container();
+  const app = new App();
+  await act(async () => { await app.init({ container: element, history: true }); });
+  const start = depth();
+
+  const way = { actionBack: () => {} };
+
+  // A group: a form with a place in it, where a flow is shown by an app of its own. Each
+  // time the group is shown, the flow inside gets a new app.
+  let inner;
+  const Group = () => {
+    const place = React.useRef(null);
+    React.useEffect(() => { inner.init({ container: place.current }); }, []);
+    return h('div', { ref: place, 'data-mount': '' });
+  };
+
+  // A welcome, a group with two questions, and a screen after it.
+  await act(async () => { await app.setActiveForm({ form: () => h('p', null, 'welcome') }); });
+  inner = new App();
+  await act(async () => { await app.setActiveForm({ form: Group, props: way }); await wait(); });
+  await act(async () => { await inner.setActiveForm({ form: () => h('p', null, 'first') }); });
+  await act(async () => { await inner.setActiveForm({ form: () => h('p', null, 'second'), props: way }); });
+  const first = inner;
+  await act(async () => { await app.setActiveForm({ form: () => h('p', null, 'after'), props: way }); });
+  assert.equal(depth(), start + 3);
+
+  // The person presses the arrow on the screen after the group: the group comes back, and
+  // its flow comes back into its second question at once, as the first form of a new app.
+  inner = new App();
+  await act(async () => { await app.setActiveForm({ form: Group, props: { ...way, arrived: 'back' } }); await wait(); });
+  await act(async () => { await inner.setActiveForm({ form: () => h('p', null, 'second'), props: { ...way, arrived: 'back' } }); await wait(); });
+  assert.equal(text(element), 'second');
+  assert.equal(depth(), start + 2, 'one entry is taken off, for the screen that was left');
+
+  await act(async () => { await first.destroy(); await inner.destroy(); await app.destroy(); });
+});
