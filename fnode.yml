@@ -4,6 +4,7 @@ ai::name: "@fnet/react-app"
 s::repo.url: https://github.com/fnetai/react-app.git
 
 features:
+  s::runtime.type: bun
   form: true
   cli: false
   app: false
