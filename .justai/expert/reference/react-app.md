@@ -116,7 +116,7 @@ The three parts of a screen in Flownet, and who owns which:
 
 ## How a flow uses it
 
-The engine of a built flow does this (`template/fnet/node/src/default/engine.js.njk` and
+The engine of a built flow does this (`template/fnet/bun/src/default/engine.js.njk` and
 `macros/block-run-form.js.njk` of the Flownet CLI):
 
 ```js
