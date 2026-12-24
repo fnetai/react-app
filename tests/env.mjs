@@ -1,7 +1,7 @@
 // What the tests need: a DOM, React, and the package as it was built.
 //
 // The tests run on the built package, which is what gets published. They are run in the
-// workspace of the project (`frun test` is `fnode node --test`, and the CLI knows where that
+// workspace of the project (`frun test` is `fnode bun test`, and the CLI knows where that
 // is), so the built package, React, react-dom and jsdom are found from the folder the tests
 // are started in, and the package and the tests share one React.
 import { createRequire } from 'node:module';
